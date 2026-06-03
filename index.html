@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Hypothesis Testing Studio | Two-Sample T-Test Simulator</title>
+    <!-- Plotly & jStat CDNs for statistical computing -->
+    <script src="https://cdn.plot.ly/plotly-3.0.1.min.js" charset="utf-8"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jstat/1.9.6/jstat.min.js"></script>
+    <!-- External Styles & Scripts -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- FIXED HEADER with sticky behavior -->
+<header class="main-header">
+    <div class="header-container">
+        <h1>📊 INTERACTIVE SIMULATOR FOR HYPOTHESIS TESTING</h1>
+        <p>Two‑Sample t‑Test Visualizer | Interactive understanding of hypothesis testing</p>
+    </div>
+</header>
+
+<main>
+    <!-- INTERACTIVE SIMULATOR CARD (original refactored layout) -->
+    <div class="research-container">
+        <div class="layout-grid">
+            <!-- Left panel: controls & parameters -->
+            <div class="controls-card">
+                <h3 style="margin-top:0; font-weight:600;">⚙️ Test Parameters</h3>
+                <div class="input-group">
+                    <label>📌 Group 1 Mean (μ₁)</label>
+                    <input type="number" id="mean1" value="100.0" step="0.5">
+                </div>
+                <div class="input-group">
+                    <label>📌 Group 2 Mean (μ₂)</label>
+                    <input type="number" id="mean2" value="105.0" step="0.5">
+                </div>
+                <div class="input-group">
+                    <label>🎚️ Interactive Effect: Mean Difference (μ₂ – μ₁) <span style="font-weight:normal;">→ slide away</span></label>
+                    <div class="slider-flex">
+                        <span style="font-size:0.8rem;">-15</span>
+                        <input type="range" id="diffSlider" min="-20" max="20" step="0.2" value="5.0">
+                        <span style="font-size:0.8rem;">+20</span>
+                    </div>
+                    <div class="effect-slider-label" style="margin-top:6px;">Δ = <span id="deltaValue">5.00</span></div>
+                </div>
+                <div class="input-group">
+                    <label>📏 Common Std. Deviation (σ, assumed equal)</label>
+                    <input type="number" id="sd" value="15.0" step="0.5" min="0.5">
+                </div>
+                <div class="input-group">
+                    <label>🧪 Sample Size n₁</label>
+                    <input type="number" id="n1" value="30" step="1" min="3">
+                </div>
+                <div class="input-group">
+                    <label>🧪 Sample Size n₂</label>
+                    <input type="number" id="n2" value="30" step="1" min="3">
+                </div>
+                <div class="input-group">
+                    <label>🔬 Significance Level α (alpha)</label>
+                    <input type="number" id="alpha" value="0.05" step="0.01" min="0.001" max="0.2">
+                </div>
+
+                <div class="result-box">
+                    <div style="font-weight:700; margin-bottom:8px;">📈 Test outcome</div>
+                    <div class="stat-row"><span>t-statistic:</span><strong id="tStat">—</strong></div>
+                    <div class="stat-row"><span>Degrees of freedom (df):</span><strong id="dfVal">—</strong></div>
+                    <div class="stat-row"><span>p-value (two-tailed):</span><strong id="pValDisplay">—</strong></div>
+                    <div class="stat-row"><span>Cohen's d (effect size):</span><strong id="cohenD">—</strong></div>
+                    <div style="margin-top:12px;">
+                        <span>🔍 Decision at α = <span id="alphaShow">0.05</span> : </span>
+                        <span id="significanceBadge" class="signif-tag">—</span>
+                    </div>
+                    <div style="margin-top:12px; font-size:0.8rem; background: #ffffffb3; padding:6px; border-radius:12px;">
+                        ✅ <strong>p‑value region</strong> shaded in <span style="color:#c94f4f;">red</span> (both tails beyond |t|).<br>
+                        📍 Dashed lines: critical t values (± t<sub>α/2, df</sub>).
+                    </div>
+                </div>
+                <button id="resetDefaults" style="margin-top:12px; width:100%;">⟳ Reset to typical example</button>
+            </div>
+
+            <!-- Right side: visualizations -->
+            <div class="visuals-card">
+                <div class="chart-panel">
+                    <div class="chart-title">📉 Two Normal Distributions (populations / groups)</div>
+                    <div id="distPlot" style="height: 330px; width: 100%;"></div>
+                    <div style="font-size:0.75rem; text-align:center; margin-top:6px;">▸ Overlap reduces as means separate — effect size increases, p‑value tends to decrease.</div>
+                </div>
+                <div class="chart-panel">
+                    <div class="chart-title">🎯 Null Hypothesis Distribution (t-distribution) & p‑value shading</div>
+                    <div id="tDistPlot" style="height: 330px; width: 100%;"></div>
+                    <div style="font-size:0.75rem; text-align:center; margin-top:6px;">Shaded area = p‑value (probability of observing |t| or more extreme under H₀). Significance when shaded area < α.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- EXPLANATORY SECTION: Principles of Hypothesis Testing -->
+    <div class="explanation-section">
+        <div class="explanation-container">
+            <h2>📚 Understanding Hypothesis Testing: Core Principles</h2>
+            <div class="principles-grid">
+                <div class="principle-card">
+                    <h3>🧠 Null & Alternative Hypotheses</h3>
+                    <p>The <strong>null hypothesis (H₀)</strong> states there is no real difference between group means (μ₁ = μ₂). The <strong>alternative (H₁)</strong> posits a significant difference (μ₁ ≠ μ₂). Our t‑test evaluates evidence against H₀.</p>
+                </div>
+                <div class="principle-card">
+                    <h3>📉 p‑Value & Significance Level (α)</h3>
+                    <p>The <strong>p‑value</strong> is the probability of observing a test statistic as extreme as the one computed, assuming H₀ is true. If p < α (e.g., 0.05), we <strong>reject H₀</strong>. The shaded red regions in the right chart visualize the p‑value area.</p>
+                </div>
+                <div class="principle-card">
+                    <h3>📊 Effect Size (Cohen's d)</h3>
+                    <p>Statistical significance does not always imply practical importance. <strong>Cohen's d</strong> quantifies the standardized difference between means (|μ₁–μ₂| / σ). Values ~0.2 (small), 0.5 (medium), 0.8 (large) guide interpretation.</p>
+                </div>
+                <div class="principle-card">
+                    <h3>⚖️ Type I & Type II Errors</h3>
+                    <p><strong>Type I error</strong> (false positive): rejecting H₀ when it’s true, controlled by α. <strong>Type II error</strong> (false negative): failing to reject a false H₀, related to statistical power (increased by larger n or effect size).</p>
+                </div>
+            </div>
+            <div class="simulator-tip">
+                <p>✨ <strong>Try interactive exploration:</strong> Increase the mean difference or sample size → p‑value typically drops. Watch the red tails shrink or expand! Larger standard deviation makes detection harder (p increases).</p>
+            </div>
+            <!-- Reference links as requested -->
+            <div class="reference-links">
+                <span class="ref-label">📖 Further resources:</span>
+                <a href="assets\Interactive simulation for other tests.html" target="_blank" rel="noopener noreferrer" class="ref-link">🔬 Extended Simulator: ANOVA, Chi‑Square & More</a>
+                <a href="assets/Hypothesis_Testing.pdf" target="_blank" rel="noopener noreferrer" class="ref-link">📘 Reference Notes: Hypothesis Testing Complete Guide</a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- FOOTER with required link + hover effect -->
+<footer class="site-footer">
+    <div class="footer-content">
+        <p>© 2025 — Scholarly Academic Resource by</p>
+        <p>🔗 <a href="https://wawerujm.github.io" target="_blank" rel="noopener noreferrer" class="footer-link">James Waweru </a> — Explore more projects</p>
+    </div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
